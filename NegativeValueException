@@ -1,0 +1,19 @@
+package Classes;
+
+/**
+ * Exception thrown when a negative amount is entered
+ * for a deposit or withdrawal.
+ *
+ * @author maxmu
+ */
+public class NegativeValueException extends Exception {
+
+    /**
+    * Creates a NegativeValueException with a specific error message.
+    *
+    * @param message the description of the error
+    */
+    public NegativeValueException(String message) {
+        super(message);
+    }
+}

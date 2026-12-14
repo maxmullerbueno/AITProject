@@ -1,0 +1,551 @@
+package Classes;
+
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.JLabel;
+import javax.swing.JButton;
+import javax.swing.JTextField;
+import javax.swing.JOptionPane;
+import javax.swing.JComboBox;
+import java.awt.GridLayout;
+import java.awt.BorderLayout;
+import java.awt.event.ActionListener;
+import java.awt.event.ActionEvent;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.awt.Color;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import java.awt.Font;
+import javax.swing.Box;
+import javax.swing.border.TitledBorder;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+
+/**
+* The ATM window: the screen the customer sees and uses.
+*
+* The customer picks one of the four accounts, types an amount on the keypad
+* and then deposits, withdraws, checks the balance or applies interest.
+* The window does not decide any banking rule by itself. It asks the Account
+* classes and shows their answer (or their error message) in a pop-up.
+*
+* The window listens to its own buttons (ActionListener), so every click ends
+* up in the actionPerformed method
+*
+* @author Max
+*/
+public class AITWindow extends JFrame implements ActionListener {
+    // Attributes Specifications
+    
+    // The four accounts of the ATM, and the one the customer is using right now
+    private Account[] accounts;
+    private JButton[] keyButtons;
+    
+    // Keypad keys (1-9, 0, ".", Clear) are created in a loop, so they live in an array
+    private Account selectedAccount;
+    
+    // Remembers what the customer chose (DEPOSIT, WITHDRAW or NONE) until Enter is pressed
+    private String pendingTransaction = "NONE";
+    
+    // Labels and fields that change while the ATM is being used
+    private JLabel accountHolderLabel;
+    private JLabel accountNumberLabel;
+    private JLabel balanceLabel;
+    private JComboBox<String> accountSelector;
+    private JTextField amountField;
+    
+    // Buttons. They are attributes because actionPerformed needs to know which one was clicked
+    private JButton backspaceButton;
+    private JButton depositButton;
+    private JButton withdrawButton;
+    private JButton interestButton;
+    private JButton balanceButton;
+    private JButton cancelButton;
+    private JButton helpButton;
+    private JButton enterButton;    
+   
+    /**
+    * Builds the whole ATM screen and shows it.
+    *
+    * This creates the four accounts, it builds the screen from top to
+    * bottom (header, account information, amount and keypad, action buttons)
+    * and finally connects every button to this window
+    */
+    public AITWindow() {
+        
+        // Basic window settings.
+        setTitle("AITBank ATM");
+        setSize(650, 700);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setResizable(false);
+
+    // Text shown in the account drop-down (same order as the accounts array below)
+    String[] accountTypes = {
+        "Saving Account",
+        "NetSaver Account",
+        "Fixed Account",
+        "Cheque Account"
+    };
+
+    // One array holds every account type: the parent type Account is enough (polymorphism)
+    accounts = new Account[] {
+        new SavingAccount("30068754", "Max Bueno", 1000.00, 5.0, 200.00),
+        new NetsaverAccount("30068755", "Max Bueno", 5000.00, 6.0),
+        new FixedAccount("30068757", "Max Bueno", 3000.00, 7.0),
+        new ChequeAccount("30068756", "Max Bueno", 2000.00)
+    };
+       
+    // The fixed account starts matured so interest can be shown without waiting for the contract
+    ((FixedAccount) accounts[2]).matureContract();
+
+    // The Saving account is selected when the ATM opens
+    selectedAccount = accounts[0];
+
+    // Main panel: holds everything else.
+    JPanel mainPanel = new JPanel(new BorderLayout(15, 15));
+    mainPanel.setBackground(new Color(220, 223, 230));
+    mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
+
+    // Header: bank name and subtitle
+    JPanel headerPanel = new JPanel();
+    headerPanel.setLayout(new BoxLayout(
+    headerPanel, BoxLayout.Y_AXIS));
+    headerPanel.setBackground(new Color(20, 48, 85));
+    headerPanel.setBorder(BorderFactory.createEmptyBorder(18, 10, 18, 10));
+    JLabel titleLabel = new JLabel("AITBank ATM");
+    titleLabel.setFont(new Font("Arial", Font.BOLD, 26));
+    titleLabel.setForeground(Color.WHITE);
+    titleLabel.setAlignmentX(JLabel.CENTER_ALIGNMENT);
+    JLabel subtitleLabel = new JLabel("AUTOMATED TELLER MACHINE");
+    subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 11));
+    subtitleLabel.setForeground(new Color(210, 220, 235));
+    subtitleLabel.setAlignmentX(JLabel.CENTER_ALIGNMENT);
+    headerPanel.add(titleLabel);
+    headerPanel.add(Box.createVerticalStrut(5));
+    headerPanel.add(subtitleLabel);
+    mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+    // Account information: holder, number, account selector and balance
+    JPanel accountPanel = new JPanel(new GridLayout(2, 2, 10, 12));
+    accountPanel.setBackground(Color.WHITE);
+    accountPanel.setBorder(BorderFactory.createCompoundBorder(accountPanel.getBorder(),
+    BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+     
+    // Blue frame with the title "Account Information"
+    accountPanel.setBorder(BorderFactory.createTitledBorder(
+    BorderFactory.createLineBorder(new Color(20, 48, 85), 2), "Account Information",
+    TitledBorder.LEFT,
+    TitledBorder.TOP,
+        new Font("Arial", Font.BOLD, 13),
+        new Color(20, 48, 85)));
+        
+    accountHolderLabel = new JLabel("Account Holder: " + selectedAccount.getAccountHolder());
+    accountNumberLabel = new JLabel("Account Number: " + selectedAccount.getAccountNumber());       
+    accountSelector = new JComboBox<>(accountTypes);
+    balanceLabel = new JLabel(String.format("Current Balance: $%.2f", selectedAccount.getBalance()));      
+    accountHolderLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+    accountNumberLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+    balanceLabel.setFont(new Font("Arial", Font.BOLD, 15));
+    balanceLabel.setForeground(new Color(20, 85, 130));
+    accountSelector.setFont(new Font("Arial", Font.PLAIN, 13));
+
+    accountPanel.add(accountHolderLabel);
+    accountPanel.add(accountNumberLabel);
+    accountPanel.add(accountSelector);
+    accountPanel.add(balanceLabel);
+
+    // Transaction panel: amount field, Backspace and the numeric keypad
+    JPanel transactionPanel = new JPanel(new BorderLayout(10, 15));
+    transactionPanel.setBackground(Color.WHITE);
+    transactionPanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(new Color(20, 48, 85), 2), "ATM Transactions"));
+    JLabel amountLabel = new JLabel("Transaction Amount:");
+      
+    // The customer cannot type in this field, only use the keypad (like a real ATM)
+    amountField = new JTextField(15);  
+    amountField.setFont(new Font("Arial", Font.BOLD, 18));
+    amountField.setPreferredSize(new Dimension(190, 38));
+    amountField.setHorizontalAlignment(JTextField.RIGHT);
+    amountField.setBackground(new Color(245, 248, 252));
+    amountField.setEditable(false);
+    backspaceButton = new JButton("Backspace");
+    backspaceButton.setFont(new Font("Arial", Font.BOLD, 11));
+    backspaceButton.setBackground(new Color(100, 110, 125));
+    backspaceButton.setForeground(Color.WHITE);
+    backspaceButton.setFocusPainted(false);
+    backspaceButton.addActionListener(this);
+    
+    JPanel amountPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 8));
+    amountPanel.setBackground(Color.WHITE);
+    amountLabel.setFont(new Font("Arial", Font.BOLD, 13));
+    amountPanel.add(amountLabel);
+    amountPanel.add(amountField);
+    amountPanel.add(backspaceButton);
+    transactionPanel.add(amountPanel, BorderLayout.NORTH);
+
+    // Numeric keypad: 4 rows of 3 keys.
+    JPanel keypadPanel = new JPanel(new GridLayout(4, 3, 8, 8));
+        keypadPanel.setBackground(Color.WHITE);
+        keypadPanel.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+
+    String[] keys = {
+        "1", "2", "3",
+        "4", "5", "6",
+        "7", "8", "9",
+        "Clear", "0", "."
+    };
+    
+    keyButtons = new JButton[keys.length];
+
+    // One loop creates the 12 keys instead of repeating the same code 12 times
+    for (int i = 0; i < keys.length; i++) {
+    keyButtons[i] = new JButton(keys[i]);
+
+    keyButtons[i].setFont(new Font("Arial", Font.BOLD, 16));
+    keyButtons[i].setFocusPainted(false);
+    keyButtons[i].setOpaque(true);
+    keyButtons[i].setBorder(BorderFactory.createLineBorder(new Color(210, 218, 228)));
+
+    // Clear is red so it stands out from the number keys
+    if (keys[i].equals("Clear")) {
+        keyButtons[i].setBackground(new Color(220, 80, 80));
+        keyButtons[i].setForeground(Color.WHITE);
+
+    } else {
+        keyButtons[i].setBackground(new Color(240, 244, 249));
+        keyButtons[i].setForeground(new Color(20, 48, 85));
+    }
+
+    keyButtons[i].addActionListener(this);
+    keypadPanel.add(keyButtons[i]);
+}
+
+    transactionPanel.add(keypadPanel, BorderLayout.CENTER);
+    
+    // Transaction buttons
+    depositButton = new JButton("Deposit");
+    withdrawButton = new JButton("Withdraw");
+    interestButton = new JButton("Apply Interest");
+    balanceButton = new JButton("Balance Inquiry");
+    cancelButton = new JButton("Cancel");
+    helpButton = new JButton("Help");
+    enterButton = new JButton("Enter");
+        
+    // Same font for all of them.
+    Font buttonFont = new Font("Arial", Font.BOLD, 12);
+  
+    depositButton.setFont(buttonFont);
+    withdrawButton.setFont(buttonFont);
+    interestButton.setFont(buttonFont);
+    balanceButton.setFont(buttonFont);
+    cancelButton.setFont(buttonFont);
+    helpButton.setFont(buttonFont);
+    enterButton.setFont(buttonFont);
+        
+    // Deposit - Blue
+    depositButton.setBackground(new Color(40, 105, 170));
+    depositButton.setForeground(Color.WHITE);
+
+    // Withdraw - Red
+    withdrawButton.setBackground(new Color(190, 65, 65));
+    withdrawButton.setForeground(Color.WHITE);
+
+    // Apply Interest - Navy Blue
+    interestButton.setBackground(new Color(20, 48, 85));
+    interestButton.setForeground(Color.WHITE);
+       
+    // Balance Inquiry - 
+    balanceButton.setBackground(new Color(55, 90, 125));
+    balanceButton.setForeground(Color.WHITE);
+
+    // Enter - Green
+    enterButton.setBackground(new Color(39, 120, 85));
+    enterButton.setForeground(Color.WHITE);
+
+    // Cancel - White
+    cancelButton.setBackground(new Color(225, 228, 233));
+    cancelButton.setForeground(new Color(40, 48, 60));
+
+    // Help - White
+    helpButton.setBackground(new Color(225, 228, 233));
+    helpButton.setForeground(new Color(40, 48, 60));
+
+    // Remove the default focus border around the buttons
+    depositButton.setFocusPainted(false);
+    withdrawButton.setFocusPainted(false);
+    interestButton.setFocusPainted(false);
+    cancelButton.setFocusPainted(false);
+    helpButton.setFocusPainted(false);
+    enterButton.setFocusPainted(false);
+    balanceButton.setFocusPainted(false);
+     
+    // Opaque makes sure the background colors are really painted
+    depositButton.setOpaque(true);
+    withdrawButton.setOpaque(true);
+    interestButton.setOpaque(true);
+    cancelButton.setOpaque(true);
+    helpButton.setOpaque(true);
+    enterButton.setOpaque(true);
+    balanceButton.setOpaque(true);
+
+    // Action panel: the 7 transaction buttons in a 2 x 4 grid
+    JPanel actionPanel = new JPanel(new GridLayout(2, 4, 10, 10));
+
+    actionPanel.setBackground(new Color(220, 223, 230));
+    actionPanel.setBorder(BorderFactory.createEmptyBorder(8, 5, 5, 5));
+    actionPanel.add(depositButton);
+    actionPanel.add(withdrawButton);
+    actionPanel.add(interestButton);
+    actionPanel.add(balanceButton);
+    actionPanel.add(helpButton);
+    actionPanel.add(enterButton);
+    actionPanel.add(cancelButton);
+
+    // Connect the buttons to the window. "this" means: this window listens to the click
+    depositButton.addActionListener(this);
+    withdrawButton.addActionListener(this);
+    interestButton.addActionListener(this);
+    balanceButton.addActionListener(this);
+    cancelButton.addActionListener(this);
+    enterButton.addActionListener(this);
+    helpButton.addActionListener(this);
+    
+    // The drop-down also reports to this window when the account changes
+    accountSelector.addActionListener(this);
+
+    // Put the pieces together and show the window
+        JPanel centerPanel = new JPanel(new BorderLayout(10, 18));
+        centerPanel.setBackground(new Color(220, 223, 230));
+        centerPanel.add(accountPanel, BorderLayout.NORTH);
+        centerPanel.add(transactionPanel, BorderLayout.CENTER);
+        mainPanel.add(centerPanel, BorderLayout.CENTER);
+        mainPanel.add(actionPanel, BorderLayout.SOUTH);
+        add(mainPanel);
+        setVisible(true);
+    }
+    
+    /**
+    * Runs every time the customer clicks a button or changes the account.
+    *
+    * Check which component fired the event with e.getSource() and run the
+    * code for that button. If it was none of the named buttons, it must be one
+    * of the keypad keys, so the last branch looks for it in the keyButtons array.
+    *
+    * Any problem (not enough money, a negative amount, a bad number) comes back
+    * as an exception from the Account classes and is shown here in a pop-up,
+    * so the program never crashes
+    *
+    * @param e the click event (it knows which component was clicked)
+    */
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        
+        // Help: explains how to use the ATM
+        if (e.getSource() == helpButton){
+            JOptionPane.showMessageDialog(this, "Help Instructions\n\n"
+            + "1. Select you type of transaction (e.g. Deposit).\n"
+            + "2. Use the numeric keypad to enter an amount.\n"
+            + "3. Press Enter, check transactions details and select 'Yes' or 'No' to finish operation.\n"
+            + "4. Select Apply Interest to calculate interest.\n"
+            + "5. Select Cancel to clear the current transaction.\n\n"
+            + "Contact IT Support Team for further help.",
+            "AIT Help",
+            JOptionPane.INFORMATION_MESSAGE);
+        
+        // Deposit: only remembers the choice. The money moves when Enter is pressed
+        } else if (e.getSource() == depositButton) {
+            pendingTransaction = "DEPOSIT";
+            amountField.setText("");
+            JOptionPane.showMessageDialog(this, "Deposit selected.\n" + "Enter the amount and press Enter to continue.");
+
+        // Withdraw: same idea as Deposit
+        } else if (e.getSource() == withdrawButton) {
+            pendingTransaction = "WITHDRAW";
+            amountField.setText("");
+            JOptionPane.showMessageDialog(this, "Withdrawal selected.\n" + "Enter the amount and press Enter to continue.");
+
+        // Cancel: clears the amount and forgets the chosen transaction
+        } else if (e.getSource() == cancelButton) {
+            amountField.setText("");
+            pendingTransaction = "NONE";
+            JOptionPane.showMessageDialog(this, "Transaction cancelled.");
+        
+        // Apply Interest: each account type decides if it can receive interest    
+        } else if (e.getSource() == interestButton) {
+            amountField.setText("");
+            pendingTransaction = "NONE";
+            boolean success = selectedAccount.addInterest();
+
+            if (success) {
+            balanceLabel.setText(String.format("Current Balance: $%.2f", selectedAccount.getBalance()));
+            JOptionPane.showMessageDialog(this, "Interest applied successfully.");
+            
+            } else {
+                JOptionPane.showMessageDialog(this, "Interest cannot be applied to this account.");
+            }
+           
+        // Balance Inquiry: shows a small receipt with the date, time and interest type    
+        } else if (e.getSource() == balanceButton) {
+            LocalDateTime inquiryDateTime = LocalDateTime.now();
+            String inquiryDate = inquiryDateTime.format(DateTimeFormatter.ofPattern("dd MMMM yyyy"));
+            String inquiryTime = inquiryDateTime.format(DateTimeFormatter.ofPattern("hh:mm a"));
+            String interestDetails;
+
+            // instance of tells us which kind of account is selected, so we can describe its interest
+            if (selectedAccount instanceof SavingAccount) {
+            interestDetails = String.format("%.1f%% daily", ((SavingAccount) selectedAccount).getInterestRate());
+
+        } else if (selectedAccount instanceof NetsaverAccount) {
+            interestDetails = String.format("%.1f%% monthly", ((NetsaverAccount) selectedAccount).getInterestRate());
+
+        } else if (selectedAccount instanceof FixedAccount) {
+            interestDetails = String.format("%.1f%% at maturity", ((FixedAccount) selectedAccount).getInterestRate());
+
+        } else {
+            interestDetails = "No interest";
+    }
+
+    String accountDetails =
+        "             AITBANK\n"
+        + "          BALANCE INQUIRY\n\n"
+        + "Account Holder: " + selectedAccount.getAccountHolder()
+        + "\nAccount Number: " + selectedAccount.getAccountNumber()
+        + "\nAccount Interest: " + interestDetails
+        + "\nCurrent Balance: $"
+        + String.format("%.2f", selectedAccount.getBalance())
+        + "\n\nInquiry Date: " + inquiryDate
+        + "\nInquiry Time: " + inquiryTime
+        + "\n\n--------------------------------"
+        + "\nThank you for banking with AITBank.";
+
+        JOptionPane.showMessageDialog(this, accountDetails, "Balance Inquiry", JOptionPane.INFORMATION_MESSAGE);
+
+        // Backspace: removes the last character of the amount
+        } else if (e.getSource() == backspaceButton) {
+            String currentText = amountField.getText();
+
+            if (!currentText.isEmpty()) {
+                amountField.setText(currentText.substring(0, currentText.length() - 1));
+            }
+        
+        // Account selection: switches to the account picked in the drop-down
+        } else if (e.getSource() == accountSelector) {
+            int index = accountSelector.getSelectedIndex();
+            selectedAccount = accounts[index];
+
+            accountHolderLabel.setText("Account Holder: " + selectedAccount.getAccountHolder());
+            accountNumberLabel.setText("Account Number: " + selectedAccount.getAccountNumber());
+            balanceLabel.setText(String.format("Current Balance: $%.2f", selectedAccount.getBalance()));
+
+            // A half-finished transaction does not follow the customer to another account
+            amountField.setText("");
+            pendingTransaction = "NONE";
+        }
+        
+        // Enter: checks the amount, asks for confirmation and then runs the deposit or withdrawal
+        else if (e.getSource() == enterButton) {
+            
+            // The customer must choose Deposit or Withdraw first
+            if (pendingTransaction.equals("NONE")) {
+                JOptionPane.showMessageDialog(this, "Please select Deposit or Withdraw first.");
+                return;
+            }
+            try {
+                // Text from the keypad becomes a number. A bad number throws NumberFormatException
+                double amount = Double.parseDouble(amountField.getText().trim());
+                if (!Double.isFinite(amount) || amount <= 0) {
+                    JOptionPane.showMessageDialog(this, "Please enter a valid amount greater than zero.");
+                    return;
+                }
+
+                // Show a summary and let the customer say Yes or No
+                int confirmation = JOptionPane.showConfirmDialog(this,
+                        "Transaction: " + pendingTransaction
+                        + "\nAccount: " + selectedAccount.getAccountNumber()
+                        + "\nAmount: $" + String.format("%.2f", amount)
+                        + "\n\nDo you want to proceed?",
+                        "Confirm Transaction",
+                        JOptionPane.YES_NO_OPTION);
+
+                // Yes: do the transaction
+                if (confirmation == JOptionPane.YES_OPTION) {
+                    boolean success = false;
+                    
+                    // deposit and withdraw can throw our own exceptions (caught below)
+                    if (pendingTransaction.equals("DEPOSIT")) {
+                        success = selectedAccount.deposit(amount);
+                    } else if (pendingTransaction.equals("WITHDRAW")) {
+                        success = selectedAccount.withdraw(amount);
+                    }
+
+                    if (success) {
+                        balanceLabel.setText(String.format("Current Balance: $%.2f", selectedAccount.getBalance()));
+                        JOptionPane.showMessageDialog(this, "Transaction completed successfully.");
+                        amountField.setText("");
+                        pendingTransaction = "NONE";
+                    } else {
+                        JOptionPane.showMessageDialog(this, "Transaction could not be completed.\n"
+                                + "Withdraw limit is up to $200/day\n"
+                                + "and accepts A$20, A$50 or A$100 notes only.");
+                        amountField.setText("");
+                        pendingTransaction = "NONE";
+                    }
+                    
+                // No: the customer changed their mind    
+                } else if (confirmation == JOptionPane.NO_OPTION) {
+                    JOptionPane.showMessageDialog(this, "Transaction cancelled.");
+                    amountField.setText("");
+                    pendingTransaction = "NONE";
+
+                // The confirmation window was closed with the X: just reset
+                } else if (confirmation == JOptionPane.CLOSED_OPTION) {
+                    amountField.setText("");
+                    pendingTransaction = "NONE";
+                }
+
+            // The amount was not a number (for example only a dot)    
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Please enter a valid amount.");
+                amountField.setText("");
+                pendingTransaction = "NONE";
+
+            // Our own exception: the account does not have enough money    
+            } catch (InsufficientBalanceException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Insufficient Balance", JOptionPane.ERROR_MESSAGE);
+                amountField.setText("");
+                pendingTransaction = "NONE";
+
+            // Our own exception: the amount is negative or not valid    
+            } catch (NegativeValueException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Invalid Amount", JOptionPane.ERROR_MESSAGE);
+                amountField.setText("");
+                pendingTransaction = "NONE";
+            }
+        
+        // Anything else must be a keypad key: find which one and update the amount
+        } else {
+            for (int i = 0; i < keyButtons.length; i++) {
+                if (e.getSource() == keyButtons[i]) {
+                    String key = keyButtons[i].getText();
+                    String currentText = amountField.getText();
+
+                    if (key.equals("Clear")) {
+                        amountField.setText("");
+
+                    // Only one decimal point is allowed
+                    } else if (key.equals(".") && currentText.contains(".")) {
+                        return;
+
+                    // At most two digits after the point (cents)    
+                    } else if (currentText.contains(".") && currentText.substring(currentText.indexOf(".") + 1).length() >= 2) {
+                        return;
+
+                    } else {
+                        amountField.setText(currentText + key);
+                    }
+                }
+            }
+        }
+    }
+}

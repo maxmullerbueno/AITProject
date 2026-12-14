@@ -1,0 +1,209 @@
+package Classes;
+
+
+/**
+ * Represents a bank account with common account details and transactions. This
+ * abstract class is the parent of all specific account types.
+ *
+ * @author maxmu
+ */
+public abstract class Account {
+
+    /**
+    * Stores the common details of a bank account, including
+    * its account number, account holder, and current balance.
+    */
+    private String accountNumber;
+    private String accountHolder;
+    private double balance;
+
+    /**
+    * Creates an account with its initial details.
+    *
+    * @param accountNumber the account number
+    * @param accountHolder the account holder's name
+    * @param balance the initial balance
+    * @throws IllegalArgumentException if the initial balance is negative or invalid
+    */
+    public Account(String accountNumber, String accountHolder, double balance) {
+    if (!Double.isFinite(balance) || balance < 0) {
+        throw new IllegalArgumentException("Initial balance must be a valid, non-negative amount.");
+    }
+    this.accountNumber = accountNumber;
+    this.accountHolder = accountHolder;
+    this.balance = balance;
+    }
+    
+    /**
+    * Attempts to apply interest according to the account type.
+    *
+    * @return true if interest was applied; otherwise, false
+    */
+    public abstract boolean addInterest();
+
+    /**
+    * Deposits money into the account if the amount is valid.
+    *
+    * @param amount the amount to deposit
+    * @return true if the deposit succeeds; otherwise, false
+    * @throws NegativeValueException if the amount is negative, NaN or infinite
+    */
+    public boolean deposit(double amount)
+            throws NegativeValueException {
+
+        if (!Double.isFinite(amount) || amount < 0) {
+            throw new NegativeValueException("Deposit amount must be a valid, non-negative value.");
+        }
+
+        if (amount == 0) {
+            return false;
+        }
+
+        increaseBalance(amount);
+        return true;
+    }
+
+    /**
+    * Attempts to withdraw money after validating the amount,
+    * available balance, banknote denominations, and account-specific rules.
+    *
+    * @param amount the amount to withdraw
+    * @return true if the withdrawal succeeds; otherwise, false
+    * @throws InsufficientBalanceException if the account has insufficient funds
+    * @throws NegativeValueException if the amount is negative, NaN or infinite
+    */
+    public final boolean withdraw(double amount)
+        throws InsufficientBalanceException, NegativeValueException {
+
+    if (!Double.isFinite(amount) || amount < 0) {
+        throw new NegativeValueException("Withdrawal amount must be a valid, non-negative value.");
+    }
+
+    if (amount == 0) {
+        return false;
+    }
+
+    if (amount > balance) {
+        throw new InsufficientBalanceException("Insufficient balance for this withdrawal.");
+    }
+
+    if (!canDispense(amount)) {
+        return false;
+    }
+
+    if (!isAdditionalWithdrawalAllowed(amount)) {
+        return false;
+    }
+
+    if (!decreaseBalance(amount)) {
+        return false;
+    }
+
+    recordSuccessfulWithdrawal(amount);
+    return true;
+    }  
+    
+    /**
+    * Returns the account number.
+    *
+    * @return the account number
+    */
+    public String getAccountNumber() {
+        return accountNumber;
+    }
+
+    /**
+    * Returns the account holder's name.
+    *
+    * @return the account holder's name
+    */
+    public String getAccountHolder() {
+        return accountHolder;
+    }
+
+    /**
+    * Returns the current account balance.
+    *
+    * @return the current balance
+    */
+    public double getBalance() {
+        return balance;
+    }
+    
+    /**
+    * Increases the account balance when the amount is greater than zero.
+    *
+    * @param amount the amount to add to the balance
+    */
+    protected final void increaseBalance(double amount) {
+    if (amount > 0) {
+        balance += amount;
+    }
+}
+    
+    /**
+    * Decreases the account balance if the amount is greater than zero
+    * and does not exceed the available balance.
+    *
+    * @param amount the amount to withdraw
+    * @return true if the balance was decreased; false otherwise
+    */
+    protected final boolean decreaseBalance(double amount) {
+    if (amount > 0 && amount <= balance) {
+        balance -= amount;
+        return true;
+    }
+
+    return false;
+}
+
+    /**
+    * Checks whether the requested withdrawal amount can be formed
+    * using combinations of $20, $50, and $100 banknotes.
+    *
+    * @param amount the amount requested for withdrawal
+    * @return true if the amount can be formed using the supported
+    * banknote denominations; otherwise, false
+    */
+    private static boolean canDispense(double amount) {
+    if (amount <= 0 || amount % 10 != 0) {
+        return false;
+    }
+
+    for (int hundreds = 0; hundreds <= amount / 100; hundreds++) {
+        for (int fifties = 0; fifties <= amount / 50; fifties++) {
+            double remaining = amount - (hundreds * 100) - (fifties * 50);
+
+            if (remaining >= 0 && remaining % 20 == 0) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+    /**
+    * Checks whether an additional withdrawal is allowed.
+    * Subclasses can override this method to enforce account-specific rules.
+    * The default implementation allows the withdrawal.
+    *
+    * @param amount the requested withdrawal amount
+    * @return true if the withdrawal is allowed, otherwise, false
+    */
+    protected boolean isAdditionalWithdrawalAllowed(double amount) {
+    return true;
+}
+
+    /**
+    * Performs additional actions after a successful withdrawal.
+    * Subclasses can override this method to update account-specific information.
+    * The default implementation does not perform any additional action.
+    *
+    * @param amount the amount successfully withdrawn
+    */
+    protected void recordSuccessfulWithdrawal(double amount) {
+    // No additional action is required for the general account.
+    }
+
+}

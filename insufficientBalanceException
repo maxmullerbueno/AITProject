@@ -1,0 +1,19 @@
+package Classes;
+
+/**
+ * Exception thrown when an account does not have
+ * enough money to complete a withdrawal.
+ *
+ * @author maxmu
+ */
+public class InsufficientBalanceException extends Exception {
+
+    /**
+    * Creates an InsufficientBalanceException with a specific error message.
+    *
+    * @param message the description of the error
+    */
+    public InsufficientBalanceException(String message) {
+        super(message);
+    }
+}

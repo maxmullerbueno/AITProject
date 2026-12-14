@@ -1,0 +1,104 @@
+package Classes;
+
+/**
+ * Represents a FixedAccount with the highest interest rate.
+ * Interest is added only after maturity and if no early withdrawal occurred.
+ *
+ * @author maxmu
+ */
+public class FixedAccount extends Account {
+
+    /**
+    * Stores the interest rate and tracks early withdrawals,
+    * contract maturity, and whether interest has already been added.
+    */
+    private double interestRate;
+    private boolean earlyWithdrawal;
+    private boolean contractMatured;
+    private boolean interestAdded;
+
+    /**
+    * Creates a FixedAccount with an interest rate.
+    *
+    * @param accountNumber the account number
+    * @param accountHolder the account holder's name
+    * @param balance the initial account balance
+    * @param interestRate the interest rate expressed as a percentage
+    * @throws IllegalArgumentException if the initial balance or interest rate is invalid
+    */
+    public FixedAccount(String accountNumber, String accountHolder,
+        double balance, double interestRate) {
+
+    super(accountNumber, accountHolder, balance);
+
+    if (!Double.isFinite(interestRate) || interestRate < 0) {
+        throw new IllegalArgumentException("Interest rate must be a valid, non-negative value.");
+    }
+
+    this.interestRate = interestRate;
+    this.earlyWithdrawal = false;
+    this.contractMatured = false;
+    this.interestAdded = false;
+}
+    
+    /**
+    * FixedAccount always allow the withdrawal. Taking money out early does not
+    * block it, it only costs the customer the interest (see recordSuccessfulWithdrawal).
+    *
+    * @param amount the requested withdrawal amount
+    * @return always true
+    */
+    @Override
+    protected boolean isAdditionalWithdrawalAllowed(double amount) {
+    return true;
+    }
+    
+    /**
+    * Records a successful withdrawal as an early withdrawal
+    * if the contract has not yet matured.
+    *
+    * @param amount the amount successfully withdrawn
+    */
+    @Override
+    protected void recordSuccessfulWithdrawal(double amount) {
+    if (!contractMatured) {
+        earlyWithdrawal = true;
+    }
+}
+    
+    /**
+    * Marks the FixedAccount contract as matured, allowing
+    * interest to be applied if the other eligibility conditions are met.
+    */
+    public void matureContract() {
+    contractMatured = true;
+}
+    
+    /**
+    * Applies interest once the contract has matured, provided
+    * no early withdrawal occurred and interest has not already been added.
+    *
+    * @return true if interest was added; otherwise, false
+    */
+    @Override
+    public boolean addInterest() {
+
+    if (!contractMatured || earlyWithdrawal || interestAdded) {
+        return false;
+    }
+
+    double interest = getBalance() * (interestRate / 100);
+    increaseBalance(interest);
+    interestAdded = true;
+    return true;
+    }
+    
+    /**
+    * Returns the account interest rate.
+    *
+    * @return the interest rate as a percentage
+    */
+    public double getInterestRate() {
+        return interestRate;
+    }
+}   

@@ -1,0 +1,35 @@
+package Classes;
+
+/**
+* AITBank ATM System.
+*
+* This application allows users to select different account types,
+* perform deposits and withdrawals, check account balances and apply interest.
+*
+* System Assumptions:
+* 1. The SavingAccount is selected when the ATM opens; the user can switch
+*    accounts with the drop-down list.
+* 2. The selected account balance is displayed and updated after transactions.
+* 3. Interest is applied manually through the Apply Interest button.
+* 4. The FixedAccount starts with its contract already matured, so interest
+*    can be demonstrated without waiting for the contract period.
+* 5. Interest calculations are performed when requested by the user,
+*    rather than automatically on a daily or monthly schedule.
+*
+* @author Max
+*/
+public class ATMSystem {
+
+    /**
+    * Starts the AITBank ATM application.
+    * Opens the ATM window. The account tests live in ATMTests and in the
+    * *Test classes, so main stays small.
+    *
+    * @param args command-line arguments
+    */         
+    public static void main(String[] args) {
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            new AITWindow();
+        });
+    }
+}

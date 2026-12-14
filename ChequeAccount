@@ -1,0 +1,32 @@
+package Classes;
+
+/**
+ * Represents a ChequeAccount with no interest
+ * and no daily withdrawal limit.
+ *
+ * @author maxmu
+ */
+public class ChequeAccount extends Account {
+    
+    /**
+    * Creates a ChequeAccount with its initial details.
+    * 
+    * @param accountNumber the account number
+    * @param accountHolder the account holder's name
+    * @param balance the initial account balance
+    * @throws IllegalArgumentException if the initial balance is negative or invalid
+    */
+    public ChequeAccount(String accountNumber, String accountHolder, double balance) {
+        super(accountNumber, accountHolder, balance);
+    }
+    
+    /**
+    * Indicates that ChequeAccount do not earn interest.
+    *
+    * @return false because interest is not supported
+    */
+    @Override
+    public boolean addInterest() {
+        return false;
+    }
+}

@@ -1,0 +1,116 @@
+package Classes;
+
+/**
+ * Represents a NetSaverAccount with monthly interest
+ * and a fixed daily withdrawal limit.
+ *
+ * @author maxmu
+ */
+public class NetsaverAccount extends Account {
+    
+    /**
+    * Defines the fixed daily withdrawal limit of $200.00.
+    */
+    private static final double DAILY_WITHDRAWAL_LIMIT = 200.00;
+    
+    /**
+    * Stores the NetSaverAccount interest rate as a percentage.
+    */
+    private double interestRate;
+    
+    /**
+    * Indicates whether interest has already been applied.
+    */
+    private double amountWithdrawnToday;
+    private boolean interestAdded;
+
+    /**
+    * Creates a NetSaverAccount with its initial details.
+    *
+    * @param accountNumber the account number
+    * @param accountHolder the account holder's name
+    * @param balance the initial balance
+    * @param interestRate the interest rate expressed as a percentage
+    * @throws IllegalArgumentException if the initial balance or
+    * interest rate is invalid
+    */
+    public NetsaverAccount(String accountNumber, String accountHolder,
+        double balance, double interestRate) {
+        super(accountNumber, accountHolder, balance);
+        if (!Double.isFinite(interestRate) || interestRate < 0) {
+            throw new IllegalArgumentException("Interest rate must be a valid, non-negative value.");
+        }
+
+        this.interestRate = interestRate;
+        this.amountWithdrawnToday = 0.0;
+        this.interestAdded = false;
+    }
+
+    /**
+    * Applies interest to this NetSaverAccount only once.
+    *
+    * @return true if interest was applied; otherwise, false
+    */
+    @Override
+    public boolean addInterest() {
+
+    if (interestAdded) {
+        return false;
+    }
+
+    double interest = getBalance() * (interestRate / 100);
+    increaseBalance(interest);
+    interestAdded = true;
+
+    return true;
+}
+    
+    /**
+     * Checks whether the requested amount fits within
+     * the remaining daily withdrawal limit.
+     *
+     * @param amount the requested withdrawal amount
+     * @return true if the amount is within the remaining
+     * limit; otherwise, false
+     */
+    @Override
+    protected boolean isAdditionalWithdrawalAllowed(double amount) {
+        return amount <= DAILY_WITHDRAWAL_LIMIT - amountWithdrawnToday;
+    }
+
+    /**
+     * Records the amount of a successful withdrawal.
+     *
+     * @param amount the amount successfully withdrawn
+     */
+    @Override
+    protected void recordSuccessfulWithdrawal(double amount) {
+        amountWithdrawnToday += amount;
+    }
+
+    /**
+     * Returns the fixed daily withdrawal limit.
+     *
+     * @return the daily withdrawal limit
+     */
+    public double getDailyWithdrawalLimit() {
+        return DAILY_WITHDRAWAL_LIMIT;
+    }
+
+    /**
+    * Resets the total amount withdrawn during the current daily period
+    * to zero.
+    */
+    public void resetDailyWithdrawalAmount() {
+        amountWithdrawnToday = 0.0;
+    }
+    
+    /**
+    * Returns the NetSaverAccount interest rate.
+    *
+    * @return the interest rate as a percentage
+    */
+    public double getInterestRate() {
+        return interestRate;
+    }
+}
